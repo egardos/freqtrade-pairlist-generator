@@ -118,14 +118,15 @@ Set the following options at the top of the generator:
 
 ```python
 MARKET_FILTER = "all"               # "all", "crypto" or "rwa"
-RWA_PREFIXES = ("XYZ-", "CASH-")
+HIP3_PREFIXES = ("XYZ-", "CASH-", "IO-", "PARA-", "MKTS-", "FLX-", "VNTL-", "HYNA-", "KM-", "ABCD-")
+RWA_PREFIXES = ()  # Optional custom prefixes for other known RWA assets
 MIN_MONTHLY_QUOTE_VOLUME = 100_000.0
 MIN_MONTHLY_ACTIVE_DAYS = 7
 MIN_YEARLY_QUOTE_VOLUME = 1_000_000.0
 MIN_YEARLY_ACTIVE_DAYS = 30
 ```
 
-- **Crypto-only:** choose `MARKET_FILTER = "crypto"`. **RWA-only:** choose `MARKET_FILTER = "rwa"`. Both use the configurable prefix heuristic; this is not an authoritative exchange market classification.
+- **Crypto-only:** choose `MARKET_FILTER = "crypto"`. **RWA-only:** choose `MARKET_FILTER = "rwa"`. Both use the configured HIP-3 deployment-prefix heuristic; this is **not** an authoritative asset-class classification. In particular, HIP-3 contracts may reference crypto as well as stocks, commodities, or indices.
 - `MARKET_FILTER = "all"` keeps the legacy filenames. Choosing `crypto` or `rwa` adds a suffix to the report filename so one universe does not overwrite the others.
 - All **zero-volume candles are excluded** from activity calculations, ranking and yearly coverage. Entirely inactive files do not qualify. This avoids artificial Hyperliquid 2020–2022 yearly lists caused by synthetic zero-volume price history.
 - Monthly selections use **only the previous month's** positive-volume days, subject to a minimum active-day count and estimated quote-volume threshold. Annual top-N lists apply their own year-wide thresholds.
