@@ -111,6 +111,34 @@ python -m json.tool user_data/pairlists/hyperliquid_spot_monthly_yearly.json > /
 
 Adjust the verification filename for your chosen exchange/quote and ensure that spot data actually exists.
 
+
+## Filtering synthetic pre-launch history and choosing markets
+
+Set the following options at the top of the generator:
+
+```python
+MARKET_FILTER = "all"               # "all", "crypto" or "rwa"
+RWA_PREFIXES = ("XYZ-", "CASH-")
+MIN_MONTHLY_QUOTE_VOLUME = 100_000.0
+MIN_MONTHLY_ACTIVE_DAYS = 7
+MIN_YEARLY_QUOTE_VOLUME = 1_000_000.0
+MIN_YEARLY_ACTIVE_DAYS = 30
+```
+
+- **Crypto-only:** choose `MARKET_FILTER = "crypto"`. **RWA-only:** choose `MARKET_FILTER = "rwa"`. Both use the configurable prefix heuristic; this is not an authoritative exchange market classification.
+- `MARKET_FILTER = "all"` keeps the legacy filenames. Choosing `crypto` or `rwa` adds a suffix to the report filename so one universe does not overwrite the others.
+- All **zero-volume candles are excluded** from activity calculations, ranking and yearly coverage. Entirely inactive files do not qualify. This avoids artificial Hyperliquid 2020–2022 yearly lists caused by synthetic zero-volume price history.
+- Monthly selections use **only the previous month's** positive-volume days, subject to a minimum active-day count and estimated quote-volume threshold. Annual top-N lists apply their own year-wide thresholds.
+- Minimum closing price is applied to active days only, rather than synthetic zero-volume price backfills.
+- The generator logs the number of zero-volume days skipped. Years without positive-volume trading are not included; years with positive volume but insufficient liquidity can have empty rankings.
+- **Limitations:** positive-volume backfilled or otherwise invalid candles are not detected automatically. Futures candle volume might be expressed in contracts requiring contract-size conversion; `volume * close` is only an approximate notional. Stablecoins and different currencies are not normalized when `QUOTE = None`.
+
+To run the regression tests locally from the cloned repository:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 ## License
 
 [MIT](LICENSE).
