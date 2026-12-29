@@ -132,6 +132,7 @@ MIN_YEARLY_ACTIVE_DAYS = 30
 - Monthly selections use **only the previous month's** positive-volume days, subject to a minimum active-day count and estimated quote-volume threshold. Annual top-N lists apply their own year-wide thresholds.
 - Minimum closing price is applied to active days only, rather than synthetic zero-volume price backfills.
 - The generator logs the number of zero-volume days skipped. Years without positive-volume trading are not included; years with positive volume but insufficient liquidity can have empty rankings.
+- **New HIP-3 families:** `IO-NVDA`, `IO-ANTH` and `IO-SNDK` were previously misclassified as crypto. The expanded list also covers known deployers such as `PARA-` and `MKTS-`. Extend `HIP3_PREFIXES` for future deployers. Bare spot tickers such as `NVDAX` and `NASDAQ` have no deployer namespace, so this heuristic cannot reliably classify them.
 - **Limitations:** positive-volume backfilled or otherwise invalid candles are not detected automatically. Futures candle volume might be expressed in contracts requiring contract-size conversion; `volume * close` is only an approximate notional. Stablecoins and different currencies are not normalized when `QUOTE = None`.
 
 To run the regression tests locally from the cloned repository:
