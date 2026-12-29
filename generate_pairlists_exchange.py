@@ -14,8 +14,16 @@ TOP_N = 30
 MIN_PRICE = 0.01
 QUOTE = None  # "USDC", "EUR", ...; None mixes quote currencies without FX conversion
 
-MARKET_FILTER = "all"  # "all", "crypto" or "rwa"; affects spot and futures
-RWA_PREFIXES = ("XYZ-", "CASH-")  # Configurable symbol-name classification
+MARKET_FILTER = "all"  # "all", "crypto" or "rwa" (HIP-3 namespace proxy)
+# Hyperliquid HIP-3 builder-deployed market namespaces, rendered by CCXT
+# with a hyphen (e.g. io:NVDA -> IO-NVDA). Extend for newer deployers.
+HIP3_PREFIXES = (
+    "XYZ-", "CASH-", "IO-", "PARA-", "MKTS-", "FLX-",
+    "VNTL-", "HYNA-", "KM-", "ABCD-",
+)
+# Backwards compatible custom RWA ticker overrides. These are additional
+# symbol prefixes, not an authoritative classification of asset types.
+RWA_PREFIXES = ()
 
 # Requirements for the *ranking period* (previous month for monthly lists,
 # current year for annual lists). Days with zero volume are NOT active days.
@@ -43,8 +51,14 @@ def check_settings():
 
 
 def classify(pair):
+    """Classification by ticker namespace, not verified asset class.
+
+    'crypto' means ordinary/non-HIP-3 pairs. 'rwa' means namespaced HIP-3
+    markets or manually added RWA prefixes. Builder markets can be crypto too.
+    """
     base = pair.split("/", 1)[0].upper()
-    return "rwa" if base.startswith(tuple(x.upper() for x in RWA_PREFIXES)) else "crypto"
+    prefixes = tuple(x.upper() for x in HIP3_PREFIXES + RWA_PREFIXES)
+    return "rwa" if base.startswith(prefixes) else "crypto"
 
 
 def rank(rows, min_volume, min_days):
