@@ -18,7 +18,9 @@ class GeneratorTests(unittest.TestCase):
         self.root = Path(t.name)
         p = patch.multiple(g, EXCHANGE="hyperliquid", DATA_ROOT=self.root,
             OUTPUT_DIR=self.root / "output", TOP_N=30, MIN_PRICE=0.01,
-            QUOTE=None, MARKET_FILTER="all", RWA_PREFIXES=("XYZ-", "CASH-"),
+            QUOTE=None, MARKET_FILTER="all",
+            HIP3_PREFIXES=("XYZ-", "CASH-", "IO-", "PARA-", "MKTS-", "FLX-", "VNTL-", "HYNA-", "KM-", "ABCD-"),
+            RWA_PREFIXES=(),
             MIN_MONTHLY_QUOTE_VOLUME=100.0, MIN_MONTHLY_ACTIVE_DAYS=2,
             MIN_YEARLY_QUOTE_VOLUME=100.0, MIN_YEARLY_ACTIVE_DAYS=2)
         p.start()
@@ -38,17 +40,25 @@ class GeneratorTests(unittest.TestCase):
 
     def test_crypto_and_rwa_modes(self):
         for symbol in ("BTC_USDC_USDC", "XYZ-NVDA_USDC_USDC",
-                       "CASH-USA500_USDT0_USDT0"):
+                       "IO-NVDA_USDC_USDC", "IO-ANTH_USDC_USDC",
+                       "IO-SNDK_USDC_USDC", "PARA-NVDA_USDC_USDC",
+                       "MKTS-US500_USDC_USDC", "CASH-USA500_USDT0_USDT0"):
             candles(self.root, symbol, [
                 ("2026-02-01", 100, 5), ("2026-02-02", 101, 5)])
-        self.assertEqual(len(g.collect(True)), 3)
+        self.assertEqual(len(g.collect(True)), 8)
         g.MARKET_FILTER = "crypto"
         self.assertEqual(g.collect(True).pair.tolist(), ["BTC/USDC:USDC"])
         g.MARKET_FILTER = "rwa"
         self.assertEqual(set(g.collect(True).pair), {
-            "XYZ-NVDA/USDC:USDC", "CASH-USA500/USDT0:USDT0"})
+            "XYZ-NVDA/USDC:USDC", "CASH-USA500/USDT0:USDT0",
+            "IO-NVDA/USDC:USDC", "IO-ANTH/USDC:USDC",
+            "IO-SNDK/USDC:USDC", "PARA-NVDA/USDC:USDC",
+            "MKTS-US500/USDC:USDC"})
         g.QUOTE = "USDC"
-        self.assertEqual(g.collect(True).pair.tolist(), ["XYZ-NVDA/USDC:USDC"])
+        self.assertEqual(set(g.collect(True).pair), {
+            "XYZ-NVDA/USDC:USDC", "IO-NVDA/USDC:USDC",
+            "IO-ANTH/USDC:USDC", "IO-SNDK/USDC:USDC",
+            "PARA-NVDA/USDC:USDC", "MKTS-US500/USDC:USDC"})
 
     def test_active_days_and_minimum_volume(self):
         candles(self.root, "BTC_USDC_USDC", [
