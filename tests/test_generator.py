@@ -1,4 +1,5 @@
 """Regression tests for synthetic pre-launch zero-volume candles and ranking filters."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -80,6 +81,34 @@ class GeneratorTests(unittest.TestCase):
         monthly = g.build_reports(g.collect(True))[0]
         self.assertEqual(monthly["2026-02"][0], "BTC/USDC:USDC")
         self.assertEqual(monthly["2026-03"][0], "ETH/USDC:USDC")
+
+    def test_december_rollover_written_to_all_reports(self):
+        candles(self.root, "BTC_USDC_USDC", [
+            ("2026-12-29", 100, 5), ("2026-12-30", 100, 5)])
+        g.main()
+        prefix = g.OUTPUT_DIR / "hyperliquid_futures"
+        monthly = json.loads(prefix.with_name(prefix.name + "_monthly.json").read_text())
+        annual = json.loads(prefix.with_name(prefix.name + "_yearly.json").read_text())
+        combined = json.loads(prefix.with_name(prefix.name + "_monthly_yearly.json").read_text())
+        self.assertEqual(monthly, {"2027-01": ["BTC/USDC:USDC"]})
+        self.assertEqual(annual, {"2026": ["BTC/USDC:USDC"]})
+        self.assertEqual(combined, {
+            "2026": {"year_top_30": ["BTC/USDC:USDC"]},
+            "2027": {"2027-01": ["BTC/USDC:USDC"]},
+        })
+
+    def test_combined_preserves_months_in_inactive_year(self):
+        candles(self.root, "BTC_USDC_USDC", [
+            ("2024-12-29", 100, 5), ("2024-12-30", 100, 5),
+            ("2026-01-01", 100, 5), ("2026-01-02", 100, 5)])
+        monthly, annual, combined = g.build_reports(g.collect(True))
+        self.assertEqual(monthly["2025-01"], ["BTC/USDC:USDC"])
+        self.assertEqual(monthly["2025-02"], [])
+        self.assertNotIn("2025", annual)
+        self.assertEqual(combined["2025"], {
+            month: pairs for month, pairs in monthly.items()
+            if month.startswith("2025-")
+        })
 
 if __name__ == "__main__":
     unittest.main()
