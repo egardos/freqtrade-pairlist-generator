@@ -79,8 +79,9 @@ def build_reports(data):
     if data.empty:
         return {}, {}, {}
 
-    # Only months containing positive-volume trades can start the observed range.
-    months = pd.period_range(data.month.min(), data.month.max(), freq="M")
+    # Start with the first active month and include the month after the last
+    # active month so its ranking can be used without future candles.
+    months = pd.period_range(data.month.min(), data.month.max() + 1, freq="M")
     monthly = {}
     for month in months[1:]:
         prev = data[data.month == month - 1]
@@ -102,12 +103,14 @@ def build_reports(data):
 
     combined = {}
     label = f"year_top_{TOP_N}"
-    for year, pairs in annual.items():
+    years = sorted(set(annual) | {month.split("-")[0] for month in monthly})
+    for year in years:
         combined[year] = {
             month: selected for month, selected in monthly.items()
             if month.startswith(year + "-")
         }
-        combined[year][label] = pairs
+        if year in annual:
+            combined[year][label] = annual[year]
     return monthly, annual, combined
 
 
@@ -230,8 +233,8 @@ def main():
             print(f"Saved {target}")
         print(
             f"{mode}: {len(monthly)} monthly lists, {len(annual)} annual lists. "
-            "Years with no active trading are omitted; annual rankings "
-            "are retrospective and partial years are possible."
+            "Annual rankings omit years with no active trading and "
+            "are retrospective; partial ranking periods are possible."
         )
 
 

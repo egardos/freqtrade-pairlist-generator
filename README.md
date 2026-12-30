@@ -87,9 +87,9 @@ If `QUOTE = 'EUR'`, filenames include `_EUR` before `_monthly`, `_yearly`, etc.
 
 ### How ranking works
 
-- **Monthly:** the list labeled `2025-03` uses ranking data from **February 2025**. Months are enumerated across the observed date range; if the prior month contains no eligible data, that month's list is empty.
+- **Monthly:** the list labeled `2025-03` uses ranking data from **February 2025**. Monthly labels run from the month after the first positive-volume month through the month after the last positive-volume month. If the prior month contains no eligible data, that month's list is empty. The final ranking may be based on a partial month if the downloaded data ends before month-end.
 - **Yearly:** `2025` uses **January–December 2025** trading data; the first and last observed years may be incomplete.
-- **Combined:** each year contains its monthly lists followed by `year_top_30` (or `year_top_N` if `TOP_N` differs).
+- **Combined:** each year contains its monthly lists followed by `year_top_30` (or `year_top_N` if `TOP_N` differs) when that year has positive-volume data. A year with only monthly results (e.g. January ranked from December) has no annual key.
 - `MIN_PRICE` filters out a pair if its **minimum daily closing price** in the corresponding ranking period is below the threshold.
 - Sorting is deterministic: volume descending, then pair name ascending.
 
@@ -131,7 +131,7 @@ MIN_YEARLY_ACTIVE_DAYS = 30
 - All **zero-volume candles are excluded** from activity calculations, ranking and yearly coverage. Entirely inactive files do not qualify. This avoids artificial Hyperliquid 2020–2022 yearly lists caused by synthetic zero-volume price history.
 - Monthly selections use **only the previous month's** positive-volume days, subject to a minimum active-day count and estimated quote-volume threshold. Annual top-N lists apply their own year-wide thresholds.
 - Minimum closing price is applied to active days only, rather than synthetic zero-volume price backfills.
-- The generator logs the number of zero-volume days skipped. Years without positive-volume trading are not included; years with positive volume but insufficient liquidity can have empty rankings.
+- The generator logs the number of zero-volume days skipped. Annual rankings omit years without positive-volume trading; years with positive volume but insufficient liquidity can have empty rankings.
 - **New HIP-3 families:** `IO-NVDA`, `IO-ANTH` and `IO-SNDK` were previously misclassified as crypto. The expanded list also covers known deployers such as `PARA-` and `MKTS-`. Extend `HIP3_PREFIXES` for future deployers. Bare spot tickers such as `NVDAX` and `NASDAQ` have no deployer namespace, so this heuristic cannot reliably classify them.
 - **Limitations:** positive-volume backfilled or otherwise invalid candles are not detected automatically. Futures candle volume might be expressed in contracts requiring contract-size conversion; `volume * close` is only an approximate notional. Stablecoins and different currencies are not normalized when `QUOTE = None`.
 
